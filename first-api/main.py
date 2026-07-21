@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, status
 
 app = FastAPI()
 
-task = [
+tasks = [
     {
         "id" : 1,
         "title" : "flyrank assignment 1",
@@ -36,30 +36,57 @@ def health():
     }
 
 @app.get("/tasks")
-def tasks():
-    return task
+def get_all_tasks():
+    return tasks
 
 @app.get("/tasks/{id}")
-def tasks(id:int):
-    for val in task:
+def get_tasks_with_id(id:int):
+    for val in tasks:
         if id == val["id"]:
             return val
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"post with id:{id} doesnot exist!!!")
     
 @app.post("/tasks", status_code=status.HTTP_201_CREATED)
-def tasks(post:dict):
+def post_tasks(post:dict):
     if 'title' not in post.keys():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = 'key error')
     post['done'] = False
-    last_post = task[-1]
+    last_post = tasks[-1]
     last_id = last_post['id']
     new_post = {}
     new_post['id'] = last_id + 1
     new_post['title'] = post['title']
     new_post['done'] = post['done']
-    task.append(new_post)
-    return task
+    tasks.append(new_post)
+    return tasks
 
+@app.put("/tasks/{id}", status_code=status.HTTP_200_OK)
+def put_tasks(post:dict, id:int):
+    id_found = 0
+    updated = False
+    for task in tasks:
+        if id == task['id']:
+            id_found = 1
+            if 'title' in post.keys():
+                task['title'] = post['title']
+                updated = True
+            if 'done' in post.keys():
+                task['done'] = post['done']
+                updated = True
 
-
-
+            if updated:
+                return tasks
+            
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = 'Empty or Invalid Request')
+        
+    if id_found == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
+    
+@app.delete("/tasks/{id}")
+def delete_task(id:int):
+    for task in tasks:
+        if id == task['id']:
+            tasks.remove(task)
+            raise HTTPException(status_code=status.HTTP_204_NO_CONTENT, detail = f"Successfully deleted todo with id:{id}")
+    
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
