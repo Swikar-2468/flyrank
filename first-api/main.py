@@ -90,3 +90,4 @@ def delete_task(id:int):
             raise HTTPException(status_code=status.HTTP_204_NO_CONTENT, detail = f"Successfully deleted todo with id:{id}")
     
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
+
