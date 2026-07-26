@@ -59,27 +59,30 @@ def get_all_tasks(db:Session = Depends(get_db)):
 
 @app.get("/tasks/{id}")
 def get_tasks_with_id(id:int, db:Session = Depends(get_db)):
-    db = SessionLocal()
     task = db.query(Task).filter(Task.id == id).first()
-    db.close()
+    
     if task:
         return task
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"post with id:{id} doesnot exist!!!")
     
 
 
-def post_tasks(post:dict):
+@app.post("/tasks", status_code=status.HTTP_201_CREATED)
+def post_tasks(post:dict, db:Session = Depends(get_db)):
     if 'title' not in post.keys():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = 'key error')
-    post['done'] = False
-    last_post = tasks[-1]
-    last_id = last_post['id']
-    new_post = {}
-    new_post['id'] = last_id + 1
-    new_post['title'] = post['title']
-    new_post['done'] = post['done']
-    tasks.append(new_post)
-    return tasks
+    
+    # tasks.append(new_post)
+
+    task = Task(
+        title=post["title"],
+        done=False
+    )
+
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+    return task
 
 @app.put("/tasks/{id}", status_code=status.HTTP_200_OK)
 def put_tasks(post:dict, id:int):
