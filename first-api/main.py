@@ -85,32 +85,40 @@ def post_tasks(post:dict, db:Session = Depends(get_db)):
     return task
 
 @app.put("/tasks/{id}", status_code=status.HTTP_200_OK)
-def put_tasks(post:dict, id:int):
-    id_found = 0
-    updated = False
-    for task in tasks:
-        if id == task['id']:
-            id_found = 1
-            if 'title' in post.keys():
-                task['title'] = post['title']
-                updated = True
-            if 'done' in post.keys():
-                task['done'] = post['done']
-                updated = True
-
-            if updated:
-                return tasks
+def put_tasks(post:dict, id:int, db:Session = Depends(get_db)):
+    
+    task = db.query(Task).filter(Task.id == id).first()
+    if task:
+            if "title" in post.keys():
+                task.title = post["title"]
             
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = 'Empty or Invalid Request')
+            if "done" in post.keys():
+                task.done = post["done"]
+
+            if "title" not in post and "done" not in post:
+                
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = 'Empty or Invalid Request')
         
-    if id_found == 0:
+    else:
+        
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
     
-@app.delete("/tasks/{id}")
-def delete_task(id:int):
-    for task in tasks:
-        if id == task['id']:
-            tasks.remove(task)
-            raise HTTPException(status_code=status.HTTP_204_NO_CONTENT, detail = f"Successfully deleted todo with id:{id}")
+    db.commit()
+    db.refresh(task)
+    return task
+
+
     
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
+@app.delete("/tasks/{id}")
+def delete_task(id:int):        
+    
+    db = SessionLocal()
+    task = db.query(Task).filter(Task.id == id).first()
+    if task:
+        db.delete(task)
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_204_NO_CONTENT, detail = f"Successfully deleted todo with id:{id}")
+        db.close()
+    else:
+        db.close()
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail = f"id:{id} not found")
